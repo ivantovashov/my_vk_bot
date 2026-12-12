@@ -6,7 +6,7 @@
       <excludeFolder url="file://$MODULE_DIR$/.venv" />
       <excludeFolder url="file://$MODULE_DIR$/.venv_wsl/lib" />
     </content>
-    <orderEntry type="jdk" jdkName="Python 3.13 (my_vk_bot)" jdkType="Python SDK" />
+    <orderEntry type="jdk" jdkName="Python 3.13 (my_vk_bot) (2)" jdkType="Python SDK" />
     <orderEntry type="sourceFolder" forTests="false" />
   </component>
 </module>
