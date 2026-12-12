@@ -64,8 +64,45 @@ class VkBot:
             log.exception("Ошибка выполнения команды %s", type(cmd).__name__)
             self._sender.send(user_id=ctx.user_id, text="⚠️ Внутренняя ошибка.")
 
-    def _handle_dialog(self, user_id: int, text: str):
+    def _handle_dialog(self, user_id: int, text: str, state: dict) -> None:
         """Обработка шагов диалога"""
         #TODO настроить обработчик состояний диалога
-        pass
-    
+        step = state["step"]
+        data = state["data"]
+
+        if text.lower() in CloseBot.keys:
+            clear_state(user_id)
+            ctx = MessageContext(
+                user_id=user_id,
+                text=text,
+                raw=state,
+                sender=self._sender,
+                keyboard_provider=self._kb
+            )
+            CloseBot().execute(ctx)
+            return
+
+        if step == "":
+            pass
+
+        elif step == "":
+            pass
+
+        elif step == "":
+            pass
+
+        add_history(
+            user_id,
+            query=f"",
+        )
+
+        # TODO
+        result = ''
+
+        self._sender.send(
+            user_id=user_id,
+            text=result,
+            keyboard=self._kb()
+        )
+
+        clear_state(user_id)
