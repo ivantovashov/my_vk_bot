@@ -1,7 +1,8 @@
+import re
 import logging
 from dataclasses import dataclass, field
 from typing import Callable
-from datetime import datetime
+from decimal import Decimal, InvalidOperation
 
 from vk_api.bot_longpoll import VkBotEventType
 
@@ -10,8 +11,23 @@ from bot.commands.close import CloseBot
 from bot.router import CommandRouter
 from bot.sender import MessageSender
 from bot.state import get_state, set_state, clear_state
+from bot.categories import resolve as resolve_category, PREDEFINED
 
 log = logging.getLogger(__name__)
+
+STEP_CATEGORY = "Please write the expense category."
+STEP_AMOUNT = "Enter the amount"
+
+CANCEL_WORDS = ("отмена", "cancel", "стоп", "stop", "выход", "exit")
+
+def _parse_amount(text: str) -> Decimal | None:
+    """'1 500', '1500.50', '1500,50' -> Decimal. None если невалидно/<=0."""
+    cleaned = re.sub(r"\s+", "", text).replace(",", ".")
+    try:
+        value = Decimal(cleaned)
+    except (InvalidOperation, ValueError):
+        return None
+    return value if value > 0 else None
 
 @dataclass
 class MessageContext:
@@ -64,8 +80,92 @@ class VkBot:
             log.exception("Ошибка выполнения команды %s", type(cmd).__name__)
             self._sender.send(user_id=ctx.user_id, text="⚠️ Внутренняя ошибка.")
 
-    def _handle_dialog(self, user_id: int, text: str):
+    def _handle_dialog(self, user_id: int, text: str, state: dict) -> None:
         """Обработка шагов диалога"""
-        #TODO настроить обработчик состояний диалога
-        pass
-    
+        step = state["step"]
+        data = state.setdefault("data", {})
+        text = text.strip()
+
+        if text.lower() in CloseBot.keys:
+            clear_state(user_id)
+            ctx = MessageContext(
+                user_id=user_id,
+                text=text,
+                raw=state,
+                sender=self._sender,
+                keyboard_provider=self._kb
+            )
+            CloseBot().execute(ctx)
+            return
+
+        if text.lower() in CANCEL_WORDS:
+            clear_state(user_id)
+            self._sender.send(
+                user_id=user_id,
+                text="Запись отменена.",
+                keyboard=self._kb(),
+            )
+            return
+
+        if step == STEP_CATEGORY:
+            cat = resolve_category(text)
+            if cat is None:
+                allowed = ", ".join(c.display for c in PREDEFINED)
+                self._sender.send(
+                    user_id=user_id,
+                    text=f"⚠️ Такой категории нет. Доступные: {allowed}.\nВведите одну из них:",
+                )
+                return
+            set_state(user_id, STEP_AMOUNT, category=cat.display)
+            self._sender.send(
+                user_id=user_id,
+                text=f"Категория: «{cat.display}».\nВведите сумму расхода:",
+            )
+            return
+
+            set_state(user_id, STEP_AMOUNT, category=text)
+            self._sender.send(
+                user_id=user_id,
+                text=f"Категория: «{text}».\nТеперь введите сумму расхода:",
+            )
+            return
+
+        if step == STEP_AMOUNT:
+            amount = _parse_amount(text)
+            if amount is None:
+                self._sender.send(
+                    user_id=user_id,
+                    text="Некорректная сумма. Введите положительное число, например: 1500 или 1500.50",
+                )
+                return
+
+            category = data.get("category", "—")
+            amount_str = f"{amount:.2f}".rstrip("0").rstrip(".")
+
+            add_history(
+                user_id,
+                category=category,
+                amount=amount_str,
+                query=f"Расход: {category} — {amount_str}",
+                result="ok",
+            )
+
+            clear_state(user_id)
+            self._sender.send(
+                user_id=user_id,
+                text=(
+                    f"✅ Расход записан:\n"
+                    f"• Категория: {category}\n"
+                    f"• Сумма: {amount_str}"
+                ),
+                keyboard=self._kb(),
+            )
+            return
+
+        log.warning("Неизвестный шаг диалога %r для user_id=%s", step, user_id)
+        clear_state(user_id)
+        self._sender.send(
+            user_id=user_id,
+            text="Что-то пошло не так, начните заново.",
+            keyboard=self._kb(),
+        )
