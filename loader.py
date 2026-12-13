@@ -4,7 +4,7 @@ from vk_api.longpoll import VkLongPoll
 
 from config import settings
 from bot.sender import MessageSender
-from bot.core import Vkbot
+from bot.core import VkBot
 from bot.router import CommandRouter
 from bot.commands import build_commands, build_fallback
 from keyboards.main import get_main_keyboard
@@ -16,10 +16,10 @@ longpoll = VkBotLongPoll(_vk_session, settings.group_id)
 sender = MessageSender(vk)
 router = CommandRouter(
     commands=build_commands(),
-    fallback=build_fallback
+    fallback=build_fallback()
 )
 
-bot = Vkbot(
+bot = VkBot(
     longpoll=longpoll,
     router=router,
     sender=sender,
