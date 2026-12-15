@@ -38,7 +38,6 @@ my_vk_bot/
 ├── config.py            # Загрузка настроек из .env
 ├── loader.py            # Сборка зависимостей (DI)
 ├── main.py              # Точка входа
-├── migrate.py           # Скрипт миграции данных (опционально)
 └── requirements.txt     # Зависимости
 
 
@@ -48,7 +47,7 @@ my_vk_bot/
 bash
 git clone https://github.com/ivantovashov/my_vk_bot.git
 cd my_vk_bot
-python -m venv venv
+python -m venv .venv
 
 ## Активация виртуального окружения:
 ### Windows: 
