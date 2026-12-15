@@ -6,3 +6,4 @@ python-dotenv==1.2.4
 requests==2.34.2
 urllib3==2.8.0
 vk_api==11.10.1
+peewee==4.5.3

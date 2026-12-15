@@ -69,13 +69,15 @@ class ExpenseRepository:
         Возвращает список кортежей (Название категории, Сумма в рублях).
         Отсортировано по убыванию суммы.
         """
+
+        total = fn.SUM(Expense.amount).alias("total")
         query = (
             Expense
-            .select(Category.name, fn.SUM(Expense.amount).alias('total'))
+            .select(Category.id, Category.name, total)
             .join(Category)
             .where(Expense.user == user_id)
-            .group_by(Category.name)
-            .order_by(fn.SUM(Expense.amount).desc())
+            .group_by(Category.id, Category.name)
+            .order_by(total.desc())
         )
 
         result = []
