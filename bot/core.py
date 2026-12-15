@@ -50,33 +50,42 @@ class VkBot:
         try:
             while True:
                 try:
+                    log.info("Начинаю listen()...")  # ← временно
                     for event in self._lp.listen():
+                        log.info("ПОЛУЧЕНО СОБЫТИЕ: %r", event)  # ← временно
                         self.handle_event(event)
+                    log.warning("listen() завершился, перезапуск")  # ← временно
                 except requests.exceptions.RequestException as e:
-                    log.warning("Сетевая ошибка: %s. Переподключение через 3 сек...", e)
-                    time.sleep(3)
-                except Exception as e:
                     log.exception("Неизвестная ошибка в long poll: %s", e)
                     time.sleep(3)
+
         except KeyboardInterrupt:
             log.info("Бот остановлен вручную")
 
-    def handle_event(self, event: dict) -> None:
+
+    def handle_event(self, event) -> None:
+        log.info("handle_event: type=%r", getattr(event, "type", None))
         try:
-            if event.get("type") != "message_new":
+            event_type = getattr(event, "type", None)
+            if getattr(event_type, "value", event_type) != "message_new":
                 return
-            obj = event.get("object") or {}
-            msg = obj.get("message")
+
+            obj = getattr(event, "object", None) or {}
+            msg = obj.get("message") if isinstance(obj, dict) else None
             if not isinstance(msg, dict):
                 return
+
             from_id = msg.get("from_id", 0)
             if from_id <= 0:
                 return
+
             self._dispatch(msg)
         except Exception:
             log.exception("Ошибка обработки события: %r", event)
 
+
     def _dispatch(self, msg: dict) -> None:
+        log.info("_dispatch: msg=%r", msg)
         user_id = msg["from_id"]
         text = msg.get("text", "").strip()
 
@@ -93,27 +102,98 @@ class VkBot:
             keyboard_provider=self._kb,
         )
         cmd = self._router.resolve(ctx.text)
+        log.info("resolve(%r) -> %r", ctx.text, cmd)
         if cmd is None:
             self._sender.send(user_id=ctx.user_id, text="Неизвестная команда.")
             return
         try:
             cmd.execute(ctx)
+            log.info("Команда %s выполнена", type(cmd).__name__)
         except Exception:
             log.exception("Ошибка выполнения команды %s", type(cmd).__name__)
             self._sender.send(user_id=ctx.user_id, text="⚠️ Внутренняя ошибка.")
 
-    def run(self) -> None:
-        log.info("Бот запущен")
-        try:
-            while True:
-                try:
-                    for event in self._lp.listen():
-                        self.handle_event(event)
-                except requests.exceptions.RequestException as e:
-                    log.warning("Сетевая ошибка: %s. Переподключение через 3 сек...", e)
-                    time.sleep(3)
-                except Exception as e:
-                    log.exception("Неизвестная ошибка в long poll: %s", e)
-                    time.sleep(3)
-        except KeyboardInterrupt:
-            log.info("Бот остановлен вручную")
+
+    def _handle_dialog(self, user_id: int, text: str, state: dict) -> None:
+        """Обработка шагов диалога"""
+        step = state["step"]
+        data = state.setdefault("data", {})
+        text = text.strip()
+
+        if text.lower() in CloseBot.keys:
+            clear_state(user_id)
+            ctx = MessageContext(
+                user_id=user_id,
+                text=text,
+                raw=state,
+                sender=self._sender,
+                keyboard_provider=self._kb
+            )
+            CloseBot().execute(ctx)
+            return
+
+        if text.lower() in CANCEL_WORDS:
+            clear_state(user_id)
+            self._sender.send(
+                user_id=user_id,
+                text="Запись отменена.",
+                keyboard=self._kb(),
+            )
+            return
+
+        if step == STEP_CATEGORY:
+            cat = resolve_category(text)
+            if cat is None:
+                allowed = ", ".join(c.display for c in PREDEFINED)
+                self._sender.send(
+                    user_id=user_id,
+                    text=f"⚠️ Такой категории нет. Доступные: {allowed}.\nВведите одну из них:",
+                )
+                return
+            set_state(user_id, STEP_AMOUNT, category=cat.display)
+            self._sender.send(
+                user_id=user_id,
+                text=f"Категория: «{cat.display}».\nВведите сумму расхода:",
+            )
+            return
+
+
+        if step == STEP_AMOUNT:
+            amount = _parse_amount(text)
+            if amount is None:
+                self._sender.send(
+                    user_id=user_id,
+                    text="Некорректная сумма. Введите положительное число, например: 1500 или 1500.50",
+                )
+                return
+
+            category = data.get("category", "—")
+            amount_str = f"{amount:.2f}".rstrip("0").rstrip(".")
+
+            add_history(
+                user_id,
+                category=category,
+                amount=amount_str,
+                query=f"Расход: {category} — {amount_str}",
+                result="ok",
+            )
+
+            clear_state(user_id)
+            self._sender.send(
+                user_id=user_id,
+                text=(
+                    f"✅ Расход записан:\n"
+                    f"• Категория: {category}\n"
+                    f"• Сумма: {amount_str}"
+                ),
+                keyboard=self._kb(),
+            )
+            return
+
+        log.warning("Неизвестный шаг диалога %r для user_id=%s", step, user_id)
+        clear_state(user_id)
+        self._sender.send(
+            user_id=user_id,
+            text="Что-то пошло не так, начните заново.",
+            keyboard=self._kb(),
+        )
