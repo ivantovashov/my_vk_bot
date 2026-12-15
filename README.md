@@ -47,7 +47,7 @@ my_vk_bot/
 bash
 git clone https://github.com/ivantovashov/my_vk_bot.git
 cd my_vk_bot
-python -m venv venv
+python -m venv .venv
 
 ## Активация виртуального окружения:
 ### Windows: 
