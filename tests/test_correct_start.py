@@ -5,7 +5,6 @@ from bot.core import VkBot
 
 class CorrectRun(unittest.TestCase):
 
-
     @patch("main.bot")
     def test_bot_run(self, mock_bot):
         """Проверяет, что main() вызывает bot.run()."""
