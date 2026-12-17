@@ -33,3 +33,4 @@ class MessageSender:
             self._vk.messages.send(**params)
         except Exception as e:
             log.exception("Не удалось отправить сообщение: %s", e)
+            return None
