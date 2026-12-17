@@ -6,7 +6,6 @@ from bot.commands.start_command import StartCommand
 from bot.commands.help_command import HelpCommand
 from bot.commands.add_expenses import AddExpenseCommand
 from bot.commands.clear_history import ClearHistoryCommand
-from bot.commands.add_expenses import AddExpenseCommand
 from bot.commands.report import ReportCommand
 
 def build_commands() -> list[BaseCommand]:
@@ -16,7 +15,6 @@ def build_commands() -> list[BaseCommand]:
         HistoryCommand(),
         StartCommand(),
         HelpCommand(),
-        AddExpenseCommand(),
         ClearHistoryCommand(),
         AddExpenseCommand(),
         ReportCommand()
