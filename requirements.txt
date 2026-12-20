@@ -1,0 +1,9 @@
+certifi==2026.11.20
+charset-normalizer==3.5.3
+dotenv==0.9.9
+idna==3.22
+peewee==4.5.3
+python-dotenv==1.2.4
+requests==2.34.2
+urllib3==2.8.1
+vk_api==11.10.1
