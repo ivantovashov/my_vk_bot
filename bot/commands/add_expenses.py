@@ -1,5 +1,3 @@
-# bot/commands/add_expense.py
-
 from bot.commands.base import BaseCommand
 from bot.state import set_state
 from keyboards.categories import get_categories_keyboard

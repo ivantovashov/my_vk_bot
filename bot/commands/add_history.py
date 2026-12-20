@@ -1,6 +1,5 @@
 from bot.commands import BaseCommand
 from bot.history import get_history
-from vk_api import keyboard
 
 
 class HistoryCommand(BaseCommand):

@@ -1,6 +1,5 @@
 import vk_api
 from vk_api.bot_longpoll import VkBotLongPoll
-from vk_api.longpoll import VkLongPoll
 
 from config import settings
 from bot.sender import MessageSender
