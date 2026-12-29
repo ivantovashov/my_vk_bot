@@ -48,10 +48,11 @@ my_vk_bot/
 ## 1. Клонирование и зависимости
 Для работы с проектом нужен установленный uv.
 
-bash
+```bash
 git clone https://github.com/ivantovashov/my_vk_bot.git
 cd my_vk_bot
 uv sync
+```
 
 Команда uv sync автоматически создаст виртуальное окружение .venv и установит все зависимости строго по pyproject.toml и uv.lock.
 
