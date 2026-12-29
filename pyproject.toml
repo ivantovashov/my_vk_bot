@@ -1,0 +1,23 @@
+[project]
+name = "my-vk-bot"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "certifi==2026.11.20",
+    "charset-normalizer==3.5.3",
+    "dotenv==0.9.9",
+    "idna==3.22",
+    "peewee==4.5.3",
+    "python-dotenv==1.2.4",
+    "requests==2.34.2",
+    "urllib3==2.8.1",
+    "vk-api==11.10.1",
+]
+
+[project.scripts]
+my-vk-bot = "my_vk_bot:main"
+
+[tool.uv]
+package = false
